@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYPHER — AI Cyber Intelligence Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Exo+2:wght@100;200;300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #00FF9C;
+    --neon2: #1ED760;
+    --neon3: #00FFCC;
+    --dark: #020806;
+    --dark2: #040D07;
+    --panel: rgba(0,255,156,0.04);
+    --border: rgba(0,255,156,0.15);
+    --border-bright: rgba(0,255,156,0.4);
+    --text: #c8ffe8;
+    --text-dim: rgba(200,255,232,0.5);
+    --glow: 0 0 20px rgba(0,255,156,0.3), 0 0 60px rgba(0,255,156,0.1);
+    --glow-strong: 0 0 30px rgba(0,255,156,0.6), 0 0 80px rgba(0,255,156,0.2);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s;
+    box-shadow: var(--glow-strong);
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0,255,156,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s ease-out, width 0.2s, height 0.2s;
+  }
+
+  /* Matrix canvas */
+  #matrix-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    opacity: 0.06;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(2,8,6,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .nav-logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 22px;
+    color: var(--neon);
+    text-shadow: var(--glow);
+    letter-spacing: 6px;
+    text-decoration: none;
+  }
+
+  .nav-logo span {
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 2px;
+    display: block;
+    margin-top: -4px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 40px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 3px;
+    font-weight: 500;
+    transition: color 0.3s;
+    text-transform: uppercase;
+  }
+
+  .nav-links a:hover { color: var(--neon); text-shadow: var(--glow); }
+
+  .nav-cta {
+    background: transparent;
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    padding: 10px 28px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    box-shadow: inset 0 0 0 0 var(--neon);
+    text-decoration: none;
+  }
+
+  .nav-cta:hover {
+    box-shadow: inset 0 0 30px rgba(0,255,156,0.15), var(--glow);
+    color: var(--dark);
+    background: var(--neon);
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 120px 40px 80px;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,156,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,156,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+  }
+
+  .hero-orb {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,255,156,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse-orb 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-orb {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; }
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    padding: 6px 18px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--neon);
+    margin-bottom: 40px;
+    background: rgba(0,255,156,0.04);
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    background: var(--neon);
+    border-radius: 50%;
+    animation: blink 1.5s ease infinite;
+    box-shadow: var(--glow);
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .hero-title {
+    font-family: 'Exo 2', sans-serif;
+    font-size: clamp(56px, 9vw, 110px);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -2px;
+    margin-bottom: 10px;
+    animation: fadeDown 0.8s 0.2s ease both;
+  }
+
+  .hero-title .c { color: var(--neon); text-shadow: var(--glow-strong); }
+  .hero-title .rest { color: var(--text); }
+
+  .hero-sub-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(13px, 2vw, 18px);
+    color: var(--neon2);
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+    opacity: 0.8;
+    animation: fadeDown 0.8s 0.3s ease both;
+  }
+
+  .hero-tagline {
+    font-size: clamp(16px, 2vw, 22px);
+    color: var(--text-dim);
+    max-width: 620px;
+    line-height: 1.6;
+    font-weight: 300;
+    margin-bottom: 50px;
+    animation: fadeDown 0.8s 0.4s ease both;
+  }
+
+  .hero-tagline strong { color: var(--text); font-weight: 600; }
+
+  .hero-buttons {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeDown 0.8s 0.5s ease both;
+  }
+
+  .btn-primary {
+    background: var(--neon);
+    color: var(--dark);
+    border: none;
+    padding: 16px 40px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-weight: bold;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+    box-shadow: var(--glow-strong);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 40px rgba(0,255,156,0.8), 0 0 100px rgba(0,255,156,0.3);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--neon);
+    border: 1px solid var(--border-bright);
+    padding: 16px 40px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--neon);
+    box-shadow: var(--glow);
+    background: rgba(0,255,156,0.05);
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 60px;
+    margin-top: 80px;
+    animation: fadeDown 0.8s 0.7s ease both;
+  }
+
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Exo 2', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--neon);
+    text-shadow: var(--glow);
+  }
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* HOW IT WORKS */
+  .section {
+    position: relative;
+    padding: 100px 60px;
+    z-index: 2;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 70px;
+  }
+
+  .section-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--neon);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0.7;
+  }
+
+  .section-title {
+    font-family: 'Exo 2', sans-serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .section-title em {
+    color: var(--neon);
+    font-style: normal;
+    text-shadow: var(--glow);
+  }
+
+  .section-desc {
+    color: var(--text-dim);
+    font-size: 17px;
+    max-width: 560px;
+    margin: 16px auto 0;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* FLOW */
+  .flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .flow-item {
+    text-align: center;
+    padding: 30px 20px;
+    flex: 1;
+    min-width: 140px;
+    position: relative;
+  }
+
+  .flow-icon {
+    width: 70px; height: 70px;
+    border: 1px solid var(--border-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin: 0 auto 16px;
+    background: var(--panel);
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .flow-item:hover .flow-icon {
+    border-color: var(--neon);
+    box-shadow: var(--glow);
+    background: rgba(0,255,156,0.08);
+  }
+
+  .flow-item:hover .flow-icon::before {
+    opacity: 1;
+  }
+
+  .flow-icon::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: linear-gradient(135deg, var(--neon), transparent, transparent, var(--neon));
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: -1;
+  }
+
+  .flow-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--neon);
+    text-transform: uppercase;
+  }
+
+  .flow-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .flow-arrow {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--border-bright);
+    font-size: 20px;
+    flex-shrink: 0;
+    animation: arrow-pulse 2s ease infinite;
+  }
+
+  @keyframes arrow-pulse {
+    0%, 100% { opacity: 0.4; transform: translateX(0); }
+    50% { opacity: 1; transform: translateX(4px); }
+  }
+
+  /* AGENTS */
+  .agents-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 2px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .agent-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 36px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+    cursor: default;
+  }
+
+  .agent-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+    transform: scaleX(0);
+    transition: transform 0.4s;
+  }
+
+  .agent-card:hover::before { transform: scaleX(1); }
+
+  .agent-card:hover {
+    border-color: var(--border-bright);
+    background: rgba(0,255,156,0.06);
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+  }
+
+  .agent-corner {
+    position: absolute;
+    top: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 30px 30px 0;
+    border-color: transparent rgba(0,255,156,0.2) transparent transparent;
+  }
+
+  .agent-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--border-bright);
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+  }
+
+  .agent-icon-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .agent-icon {
+    font-size: 32px;
+    width: 56px; height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    background: rgba(0,255,156,0.06);
+    flex-shrink: 0;
+  }
+
+  .agent-title {
+    font-family: 'Exo 2', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .agent-title span {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--neon);
+    letter-spacing: 3px;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  .agent-desc {
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    font-weight: 300;
+  }
+
+  .agent-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .agent-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .agent-features li::before {
+    content: '▸';
+    color: var(--neon);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  /* TERMINAL / DASHBOARD */
+  .dashboard-section {
+    background: rgba(0,255,156,0.02);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .terminal-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    border: 1px solid var(--border-bright);
+    box-shadow: var(--glow);
+    position: relative;
+  }
+
+  .terminal-bar {
+    background: rgba(0,255,156,0.08);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .t-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border-bright);
+  }
+
+  .t-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--neon);
+    letter-spacing: 3px;
+    margin-left: 6px;
+    flex: 1;
+    text-align: center;
+  }
+
+  .terminal-body {
+    padding: 30px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    line-height: 1.9;
+    min-height: 340px;
+    background: var(--dark2);
+  }
+
+  .t-line { display: flex; gap: 12px; }
+  .t-prompt { color: var(--neon); flex-shrink: 0; }
+  .t-text { color: var(--text-dim); }
+  .t-text.highlight { color: var(--neon); }
+  .t-text.success { color: #4ade80; }
+  .t-text.warning { color: #fbbf24; }
+  .t-text.info { color: #60a5fa; }
+  .t-text.dim { color: rgba(200,255,232,0.25); }
+
+  .t-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--neon);
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+  }
+
+  /* USE CASES */
+  .usecases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .usecase-item {
+    border: 1px solid var(--border);
+    padding: 28px 24px;
+    background: var(--panel);
+    transition: all 0.3s;
+    text-align: center;
+  }
+
+  .usecase-item:hover {
+    border-color: var(--neon);
+    background: rgba(0,255,156,0.06);
+    box-shadow: var(--glow);
+  }
+
+  .usecase-icon { font-size: 28px; margin-bottom: 12px; }
+
+  .usecase-title {
+    font-family: 'Exo 2', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .usecase-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    font-weight: 300;
+  }
+
+  /* CTA SECTION */
+  .cta-section {
+    text-align: center;
+    padding: 120px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-section::before {
+    content: 'CYPHER';
+    position: absolute;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 280px;
+    font-weight: 900;
+    color: rgba(0,255,156,0.02);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    letter-spacing: -10px;
+    white-space: nowrap;
+  }
+
+  .cta-title {
+    font-family: 'Exo 2', sans-serif;
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 900;
+    margin-bottom: 20px;
+    line-height: 1.1;
+  }
+
+  .cta-title em {
+    color: var(--neon);
+    font-style: normal;
+    text-shadow: var(--glow-strong);
+  }
+
+  .cta-desc {
+    color: var(--text-dim);
+    font-size: 18px;
+    max-width: 500px;
+    margin: 0 auto 40px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .cta-input-wrap {
+    display: flex;
+    gap: 0;
+    max-width: 480px;
+    margin: 0 auto 20px;
+  }
+
+  .cta-input {
+    flex: 1;
+    background: rgba(0,255,156,0.04);
+    border: 1px solid var(--border-bright);
+    border-right: none;
+    padding: 14px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    letter-spacing: 1px;
+  }
+
+  .cta-input::placeholder { color: var(--text-dim); }
+
+  .cta-input:focus { border-color: var(--neon); box-shadow: var(--glow); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 40px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 2;
+    position: relative;
+  }
+
+  .footer-logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    color: var(--neon);
+    letter-spacing: 6px;
+    text-shadow: var(--glow);
+  }
+
+  .footer-copy {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 24px;
+  }
+
+  .footer-links a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-decoration: none;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+
+  .footer-links a:hover { color: var(--neon); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Section divider */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+    opacity: 0.3;
+    margin: 0;
+  }
+
+  /* Glitch effect */
+  .glitch {
+    position: relative;
+  }
+
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    color: var(--neon);
+  }
+
+  .glitch::before {
+    animation: glitch1 3s 1s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    transform: translateX(-3px);
+    opacity: 0.6;
+  }
+
+  .glitch::after {
+    animation: glitch2 3s 1s infinite;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    transform: translateX(3px);
+    opacity: 0.6;
+  }
+
+  @keyframes glitch1 {
+    0%, 90%, 100% { transform: translateX(0); opacity: 0; }
+    92% { transform: translateX(-4px); opacity: 0.6; }
+    94% { transform: translateX(4px); opacity: 0.6; }
+    96% { transform: translateX(-2px); opacity: 0.6; }
+  }
+
+  @keyframes glitch2 {
+    0%, 90%, 100% { transform: translateX(0); opacity: 0; }
+    92% { transform: translateX(4px); opacity: 0.6; }
+    94% { transform: translateX(-4px); opacity: 0.6; }
+    96% { transform: translateX(2px); opacity: 0.6; }
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .section { padding: 70px 24px; }
+    .hero-stats { gap: 30px; flex-wrap: wrap; justify-content: center; }
+    .flow { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">CYPHER<span>// AI Intelligence Engine</span></a>
+  <ul class="nav-links">
+    <li><a href="#agents">Agents</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#usecases">Use Cases</a></li>
+    <li><a href="#community">Network</a></li>
+  </ul>
+  <a href="#access" class="nav-cta">Early Access</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-orb"></div>
+
+  <div class="status-badge">
+    <div class="status-dot"></div>
+    SYSTEM ONLINE — CYPHER v2.4.1
+  </div>
+
+  <h1 class="hero-title">
+    <span class="c glitch" data-text="CYPHER">CYPHER</span>
+  </h1>
+  <div class="hero-sub-title">Cyber Intelligence Engine</div>
+
+  <p class="hero-tagline">
+    Turn data into strategy, content, and execution with <strong>autonomous AI agents</strong> built for the digital frontier.
+  </p>
+
+  <div class="hero-buttons">
+    <a href="#agents" class="btn-primary">Launch Cypher →</a>
+    <a href="#access" class="btn-secondary">Join Early Access</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">6</div>
+      <div class="stat-label">AI Agents</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Automations</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">Intelligence</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">0</div>
+      <div class="stat-label">Manual Work</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section class="section">
+  <div class="section-header reveal">
+    <div class="section-tag">// protocol.init</div>
+    <h2 class="section-title">How <em>CYPHER</em> Works</h2>
+    <p class="section-desc">A seamless pipeline from raw data to automated growth — no human bottleneck.</p>
+  </div>
+
+  <div class="flow reveal">
+    <div class="flow-item">
+      <div class="flow-icon">🌐</div>
+      <div class="flow-label">Data Input</div>
+      <div class="flow-desc">Market signals,<br>trends & intelligence</div>
+    </div>
+    <div class="flow-arrow">──▶</div>
+    <div class="flow-item">
+      <div class="flow-icon">🧠</div>
+      <div class="flow-label">Cypher Core</div>
+      <div class="flow-desc">AI processing &<br>pattern recognition</div>
+    </div>
+    <div class="flow-arrow">──▶</div>
+    <div class="flow-item">
+      <div class="flow-icon">🔍</div>
+      <div class="flow-label">Insight</div>
+      <div class="flow-desc">Opportunities<br>decoded</div>
+    </div>
+    <div class="flow-arrow">──▶</div>
+    <div class="flow-item">
+      <div class="flow-icon">🎯</div>
+      <div class="flow-label">Strategy</div>
+      <div class="flow-desc">Blueprint<br>generated</div>
+    </div>
+    <div class="flow-arrow">──▶</div>
+    <div class="flow-item">
+      <div class="flow-icon">✍️</div>
+      <div class="flow-label">Content</div>
+      <div class="flow-desc">Assets<br>created</div>
+    </div>
+    <div class="flow-arrow">──▶</div>
+    <div class="flow-item">
+      <div class="flow-icon">🚀</div>
+      <div class="flow-label">Execution</div>
+      <div class="flow-desc">Launched &<br>automated</div>
+    </div>
+    <div class="flow-arrow">──▶</div>
+    <div class="flow-item">
+      <div class="flow-icon">📈</div>
+      <div class="flow-label">Optimize</div>
+      <div class="flow-desc">Performance<br>maximized</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- AGENTS -->
+<section class="section" id="agents">
+  <div class="section-header reveal">
+    <div class="section-tag">// agents.deploy</div>
+    <h2 class="section-title">The <em>Intelligence</em> Network</h2>
+    <p class="section-desc">Six specialized AI agents working in concert to decode, strategize, and dominate.</p>
+  </div>
+
+  <div class="agents-grid">
+
+    <div class="agent-card reveal">
+      <div class="agent-corner"></div>
+      <div class="agent-num">AGENT_01 //</div>
+      <div class="agent-icon-wrap">
+        <div class="agent-icon">🔍</div>
+        <div class="agent-title">
+          Insight Agent
+          <span>MARKET INTELLIGENCE</span>
+        </div>
+      </div>
+      <p class="agent-desc">Scans the internet for signals, patterns, and opportunities before they become obvious to everyone else.</p>
+      <ul class="agent-features">
+        <li>Real-time market & trend analysis</li>
+        <li>Automated competitor research</li>
+        <li>Startup & crypto opportunity detection</li>
+        <li>Signal-to-noise filtering</li>
+      </ul>
+    </div>
+
+    <div class="agent-card reveal">
+      <div class="agent-corner"></div>
+      <div class="agent-num">AGENT_02 //</div>
+      <div class="agent-icon-wrap">
+        <div class="agent-icon">🎯</div>
+        <div class="agent-title">
+          Strategy Agent
+          <span>BLUEPRINT GENERATOR</span>
+        </div>
+      </div>
+      <p class="agent-desc">Transforms raw intelligence into actionable roadmaps, business models, and campaign strategies.</p>
+      <ul class="agent-features">
+        <li>Business & go-to-market strategy</li>
+        <li>Product roadmap generation</li>
+        <li>Campaign blueprint creation</li>
+        <li>Growth model architecture</li>
+      </ul>
+    </div>
+
+    <div class="agent-card reveal">
+      <div class="agent-corner"></div>
+      <div class="agent-num">AGENT_03 //</div>
+      <div class="agent-icon-wrap">
+        <div class="agent-icon">✍️</div>
+        <div class="agent-title">
+          Content Agent
+          <span>CREATIVE ENGINE</span>
+        </div>
+      </div>
+      <p class="agent-desc">Generates high-converting content across every channel — from viral threads to full landing pages.</p>
+      <ul class="agent-features">
+        <li>Tweet threads & social posts</li>
+        <li>Landing page & ad copy</li>
+        <li>Blog & long-form content</li>
+        <li>AI-generated visual assets</li>
+      </ul>
+    </div>
+
+    <div class="agent-card reveal">
+      <div class="agent-corner"></div>
+      <div class="agent-num">AGENT_04 //</div>
+      <div class="agent-icon-wrap">
+        <div class="agent-icon">🚀</div>
+        <div class="agent-title">
+          Execution Agent
+          <span>AUTO-DEPLOY SYSTEM</span>
+        </div>
+      </div>
+      <p class="agent-desc">Runs your strategies autonomously — posting, launching, and managing campaigns while you sleep.</p>
+      <ul class="agent-features">
+        <li>Automated content publishing</li>
+        <li>Campaign launch & management</li>
+        <li>Workflow automation builder</li>
+        <li>Multi-platform deployment</li>
+      </ul>
+    </div>
+
+    <div class="agent-card reveal">
+      <div class="agent-corner"></div>
+      <div class="agent-num">AGENT_05 //</div>
+      <div class="agent-icon-wrap">
+        <div class="agent-icon">📈</div>
+        <div class="agent-title">
+          Optimization Agent
+          <span>PERFORMANCE CORE</span>
+        </div>
+      </div>
+      <p class="agent-desc">Continuously analyzes performance data and refines strategies for maximum conversion and growth.</p>
+      <ul class="agent-features">
+        <li>Real-time performance analytics</li>
+        <li>A/B test automation</li>
+        <li>Conversion rate optimization</li>
+        <li>Growth loop identification</li>
+      </ul>
+    </div>
+
+    <div class="agent-card reveal">
+      <div class="agent-corner"></div>
+      <div class="agent-num">AGENT_06 //</div>
+      <div class="agent-icon-wrap">
+        <div class="agent-icon">💬</div>
+        <div class="agent-title">
+          Conversation Agent
+          <span>NEURAL INTERFACE</span>
+        </div>
+      </div>
+      <p class="agent-desc">Engages leads, converts prospects, and handles customer interactions with human-level intelligence.</p>
+      <ul class="agent-features">
+        <li>AI-powered sales conversations</li>
+        <li>Lead qualification & nurturing</li>
+        <li>24/7 customer support</li>
+        <li>Personalized engagement flows</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DASHBOARD / TERMINAL -->
+<section class="section dashboard-section" id="dashboard">
+  <div class="section-header reveal">
+    <div class="section-tag">// terminal.access</div>
+    <h2 class="section-title">The <em>Command</em> Center</h2>
+    <p class="section-desc">A real-time intelligence terminal that gives you full visibility into every agent operation.</p>
+  </div>
+
+  <div class="terminal-wrap reveal">
+    <div class="terminal-bar">
+      <div class="t-dot" style="background:#ff5f57"></div>
+      <div class="t-dot" style="background:#febc2e"></div>
+      <div class="t-dot" style="background:#28c840"></div>
+      <div class="t-title">CYPHER COMMAND TERMINAL v2.4.1</div>
+    </div>
+    <div class="terminal-body" id="terminal">
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- USE CASES -->
+<section class="section" id="usecases">
+  <div class="section-header reveal">
+    <div class="section-tag">// use.cases.load</div>
+    <h2 class="section-title">Built For <em>Digital Operators</em></h2>
+    <p class="section-desc">CYPHER adapts to any mission in the digital landscape.</p>
+  </div>
+
+  <div class="usecases-grid">
+    <div class="usecase-item reveal">
+      <div class="usecase-icon">⚡</div>
+      <div class="usecase-title">Startup Builder</div>
+      <div class="usecase-desc">Validate ideas, generate MVPs, and build go-to-market strategies in hours</div>
+    </div>
+    <div class="usecase-item reveal">
+      <div class="usecase-icon">📡</div>
+      <div class="usecase-title">AI Marketing</div>
+      <div class="usecase-desc">Fully automated marketing pipelines from content to conversion</div>
+    </div>
+    <div class="usecase-item reveal">
+      <div class="usecase-icon">₿</div>
+      <div class="usecase-title">Crypto Research</div>
+      <div class="usecase-desc">Real-time on-chain intelligence and emerging project detection</div>
+    </div>
+    <div class="usecase-item reveal">
+      <div class="usecase-icon">🤖</div>
+      <div class="usecase-title">Content Automation</div>
+      <div class="usecase-desc">Produce and publish weeks of content in a single session</div>
+    </div>
+    <div class="usecase-item reveal">
+      <div class="usecase-icon">🧬</div>
+      <div class="usecase-title">Growth Hacking</div>
+      <div class="usecase-desc">AI-powered growth loops that compound and scale automatically</div>
+    </div>
+    <div class="usecase-item reveal">
+      <div class="usecase-icon">🛠️</div>
+      <div class="usecase-title">AI Business Tools</div>
+      <div class="usecase-desc">Custom agent workflows for any business operation or vertical</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CTA -->
+<section class="cta-section" id="access">
+  <div class="section-tag reveal" style="margin-bottom:16px">// access.request</div>
+  <h2 class="cta-title reveal">
+    Ready to <em>Decode</em><br>the Future?
+  </h2>
+  <p class="cta-desc reveal">Join the founding network. Early access is limited to builders, operators, and digital intelligence hunters.</p>
+
+  <div class="cta-input-wrap reveal">
+    <input type="email" class="cta-input" placeholder="enter your email address" id="email-input">
+    <button class="btn-primary" onclick="handleJoin()" style="white-space:nowrap">ACCESS →</button>
+  </div>
+
+  <div id="join-msg" style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--neon);letter-spacing:2px;min-height:20px;margin-top:8px;"></div>
+
+  <div style="margin-top:50px;display:flex;gap:40px;justify-content:center;flex-wrap:wrap;" class="reveal">
+    <div style="text-align:center">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:2px">✓ BUILDERS</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:2px">✓ OPERATORS</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:2px">✓ INVESTORS</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:2px">✓ CREATORS</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CYPHER</div>
+  <div class="footer-copy">© 2025 CYPHER AI — ALL SYSTEMS OPERATIONAL</div>
+  <div class="footer-links">
+    <a href="#">Docs</a>
+    <a href="#">API</a>
+    <a href="#">Network</a>
+    <a href="#">Twitter</a>
+  </div>
+</footer>
+
+<script>
+// Matrix Rain
+const canvas = document.getElementById('matrix-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEFGHIJKLMNOPQRSTUVWXYZ{}[]<>/\\|=+-*&^%$#@!';
+const fontSize = 14;
+let columns = Math.floor(canvas.width / fontSize);
+let drops = Array(columns).fill(1);
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(2,8,6,0.04)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00FF9C';
+  ctx.font = `${fontSize}px Share Tech Mono, monospace`;
+  for (let i = 0; i < drops.length; i++) {
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    ctx.globalAlpha = Math.random() * 0.5 + 0.1;
+    ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+  ctx.globalAlpha = 1;
+}
+
+setInterval(drawMatrix, 50);
+
+// Custom Cursor
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mouseX = 0, mouseY = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  cursor.style.left = mouseX + 'px';
+  cursor.style.top = mouseY + 'px';
+  setTimeout(() => {
+    cursorRing.style.left = mouseX + 'px';
+    cursorRing.style.top = mouseY + 'px';
+  }, 80);
+});
+
+document.querySelectorAll('a,button,.agent-card,.usecase-item').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'translate(-50%,-50%) scale(2)';
+    cursorRing.style.transform = 'translate(-50%,-50%) scale(1.5)';
+    cursorRing.style.borderColor = 'var(--neon)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'translate(-50%,-50%) scale(1)';
+    cursorRing.style.transform = 'translate(-50%,-50%) scale(1)';
+    cursorRing.style.borderColor = 'rgba(0,255,156,0.4)';
+  });
+});
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 60);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// Terminal animation
+const terminalLines = [
+  { prompt: 'cypher@core:~$', text: 'initialize --agents all --mode autonomous', class: 'highlight' },
+  { prompt: '>', text: 'Loading agent modules...', class: 'dim' },
+  { prompt: '✓', text: 'INSIGHT_AGENT loaded [market_scanner v3.1]', class: 'success' },
+  { prompt: '✓', text: 'STRATEGY_AGENT loaded [blueprint_engine v2.8]', class: 'success' },
+  { prompt: '✓', text: 'CONTENT_AGENT loaded [creative_core v4.0]', class: 'success' },
+  { prompt: '✓', text: 'EXECUTION_AGENT loaded [auto_deploy v1.9]', class: 'success' },
+  { prompt: '✓', text: 'OPTIMIZATION_AGENT loaded [perf_loop v2.2]', class: 'success' },
+  { prompt: '✓', text: 'CONVERSATION_AGENT loaded [neural_chat v3.5]', class: 'success' },
+  { prompt: '>', text: 'All 6 agents online. System nominal.', class: 'dim' },
+  { prompt: 'cypher@core:~$', text: 'scan --target market --depth deep --realtime', class: 'highlight' },
+  { prompt: '📡', text: 'Scanning 4,293 data sources...', class: 'info' },
+  { prompt: '⚡', text: 'Detected: 3 high-probability opportunities in AI tooling sector', class: 'warning' },
+  { prompt: '⚡', text: 'Detected: Emerging trend — autonomous agent marketplaces +847% MoM', class: 'warning' },
+  { prompt: 'cypher@core:~$', text: 'strategy --generate --model growth_aggressive', class: 'highlight' },
+  { prompt: '🎯', text: 'Blueprint generated: 12-week GTM strategy compiled', class: 'success' },
+  { prompt: 'cypher@core:~$', text: 'content --create --formats thread,landing,ads --deploy', class: 'highlight' },
+  { prompt: '✍️', text: 'Generating 24 content assets across 3 platforms...', class: 'info' },
+  { prompt: '🚀', text: 'Auto-deployment scheduled. Campaign live in T-60s.', class: 'success' },
+  { prompt: 'cypher@core:~$', text: '_', class: '' },
+];
+
+const terminal = document.getElementById('terminal');
+let lineIndex = 0;
+let typing = false;
+
+function typeNextLine() {
+  if (lineIndex >= terminalLines.length) { lineIndex = 0; terminal.innerHTML = ''; }
+  const line = terminalLines[lineIndex++];
+  const div = document.createElement('div');
+  div.className = 't-line';
+  const prompt = document.createElement('span');
+  prompt.className = 't-prompt';
+  prompt.textContent = line.prompt;
+  const text = document.createElement('span');
+  text.className = `t-text ${line.class}`;
+  div.appendChild(prompt);
+  div.appendChild(text);
+  terminal.appendChild(div);
+  terminal.scrollTop = terminal.scrollHeight;
+  let i = 0;
+  const speed = line.text === '_' ? 0 : 30;
+  if (line.text === '_') {
+    text.innerHTML = '<span class="t-cursor"></span>';
+    setTimeout(typeNextLine, 3000);
+    return;
+  }
+  function typeChar() {
+    if (i < line.text.length) {
+      text.textContent += line.text[i++];
+      setTimeout(typeChar, speed + Math.random() * 20);
+    } else {
+      setTimeout(typeNextLine, 400);
+    }
+  }
+  typeChar();
+}
+
+// Start terminal when visible
+const termObserver = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting && !typing) {
+    typing = true;
+    setTimeout(typeNextLine, 500);
+  }
+}, { threshold: 0.3 });
+termObserver.observe(document.getElementById('terminal'));
+
+// Join handler
+function handleJoin() {
+  const email = document.getElementById('email-input').value;
+  const msg = document.getElementById('join-msg');
+  if (!email || !email.includes('@')) {
+    msg.style.color = '#ff6b6b';
+    msg.textContent = '// ERROR: valid email required';
+    return;
+  }
+  msg.style.color = 'var(--neon)';
+  msg.textContent = '// ACCESS GRANTED — welcome to the Cypher Network';
+  document.getElementById('email-input').value = '';
+}
+
+document.getElementById('email-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleJoin();
+});
+</script>
+</body>
+</html>
